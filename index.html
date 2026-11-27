@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f5e6d3">
+<title>Для Полины 💌</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overscroll-behavior: none;
+  }
+  body {
+    background: #f5e6d3;
+    font-family: 'Georgia', serif;
+    overflow-x: hidden;
+    position: relative;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  .snow {
+    position: fixed;
+    top: -60px;
+    font-size: 22px;
+    animation: fall linear infinite;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.8;
+  }
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(360deg); }
+  }
+
+  .page {
+    display: none;
+    position: relative;
+    z-index: 2;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+    text-align: center;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+  }
+  .page.active { display: flex; }
+
+  .cipher-label {
+    font-size: clamp(14px, 4vw, 18px);
+    color: #7a6a56;
+    letter-spacing: 1px;
+    margin-bottom: 14px;
+  }
+  .cipher {
+    font-family: 'Courier New', monospace;
+    /* 20 символов в строке ≈ 13em шириной; размер считается от ширины экрана */
+    font-size: min(40px, calc((100vw - 100px) / 13));
+    font-weight: bold;
+    color: #b5651d;
+    background: #fff8ec;
+    padding: 18px 22px;
+    border-radius: 14px;
+    border: 2px dashed #d4b896;
+    letter-spacing: 0.05em;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+    user-select: all;
+    margin: 0;
+    white-space: nowrap;
+    max-width: 100%;
+  }
+  .cipher-hint {
+    font-size: clamp(13px, 3.6vw, 16px);
+    color: #7a6a56;
+    margin-top: 16px;
+    font-style: italic;
+    max-width: 92%;
+  }
+
+  .btn {
+    margin-top: 28px;
+    padding: 16px 40px;
+    font-size: clamp(17px, 5vw, 22px);
+    background: #2f6fd0;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(47,111,208,0.4);
+    transition: transform 0.15s;
+    font-family: inherit;
+    width: min(320px, 90vw);
+    touch-action: manipulation;
+  }
+  .btn:active { transform: scale(0.97); }
+
+  .game-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 500px;
+  }
+  .game-title {
+    font-size: clamp(15px, 4.2vw, 20px);
+    color: #4a3b2a;
+    padding: 0 8px;
+  }
+  canvas {
+    background: #fff8ec;
+    border: 3px solid #d4b896;
+    border-radius: 14px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.08);
+    touch-action: none;
+    width: min(92vw, 92vh, 480px);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    display: block;
+  }
+  .hint {
+    color: #7a6a56;
+    font-size: clamp(12px, 3.4vw, 15px);
+  }
+
+  .letter {
+    width: 100%;
+    max-width: 640px;
+    background: #fff8ec;
+    border-radius: 16px;
+    padding: clamp(20px, 5vw, 36px);
+    border: 2px solid #d4b896;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    text-align: left;
+    color: #4a3b2a;
+    font-size: clamp(15px, 4vw, 18px);
+    line-height: 1.75;
+    white-space: pre-line;
+    max-height: 92dvh;
+    overflow-y: auto;
+  }
+  .letter .ps {
+    margin-top: 18px;
+    color: #7a6a56;
+    font-size: clamp(13px, 3.6vw, 16px);
+  }
+
+  @media (max-width: 480px) {
+    .snow { font-size: 18px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .snow { animation: none; display: none; }
+  }
+</style>
+</head>
+<body>
+
+  <div id="snow-container"></div>
+
+  <section class="page active" id="page1">
+    <div class="cipher-label">зашифрованное послание:</div>
+    <pre class="cipher">171816192010–1461533</pre>
+    <div class="cipher-hint">(если хочешь — разгадай. A=1, Б=2, В=3 …)</div>
+    <button class="btn" onclick="goToPage(2)">Жми →</button>
+  </section>
+
+  <section class="page" id="page2">
+    <div class="game-wrap">
+      <div class="game-title">🐍 Собери 5 точек, а потом поймай открытку 💌</div>
+      <canvas id="game" width="400" height="400"></canvas>
+      <div class="hint">Свайпай по полю / стрелки / WASD</div>
+    </div>
+  </section>
+
+  <section class="page" id="page3">
+    <div class="letter">Привет, Полина, короче, извини меня за такое поведение. Всё так запутанно, что мне трудно что-то из этого извлечь. Я понял, что поступаю не как верующий человек, так что хочу хотя бы, чтобы мы здоровались. Ну, у тебя там свои друзья, это понятно, мешать не хочу, просто здороваться будем, ну и если будут духовные вопросы, как бы я беру на себя ответственность стараться помочь тебе в этом, потому что здесь, в посёлке, я не думаю, что тебе есть к кому ещё обратиться. У меня очень трудный период: сначала та дрисня с Майном (дело не в Майне), потом пробники, потом 1 000 000 дел и сейчас ещё и ремонт, временами я честно не замечал тебя и, может, поэтому не здоровался, не знаю, но, честно, как-то пару дней я старался не пересекаться с тобой, но потом, когда хотел к вам подойти поздороваться, вы просто ушли и пропали, и сегодня (25.11.26) я шёл прямо на тебя и демонстративно не поздоровался, чтобы наконец понять, что происходит.
+
+В итоге прошу прощения за свое поведение, оправдания мне нет, но нужно жить в дружбе, и я к этому стремлюсь.
+      <div class="ps">P.S. Пишу в пятницу и хочу сказать что печень очень воняла на всю столовую.
+А еще да, мне делать нечего так что пишу тебе змейку просто что бы было прикольно.</div>
+    </div>
+  </section>
+
+<script>
+/* ---------- снегопад ---------- */
+(function makeSnow(){
+  const emojis = ['✉️','💌','📨','📧','💐'];
+  const container = document.getElementById('snow-container');
+  const isMobile = window.matchMedia('(max-width: 600px)').matches;
+  const count = isMobile ? 12 : 22;
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('div');
+    el.className = 'snow';
+    el.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    el.style.left = Math.random()*100 + 'vw';
+    el.style.fontSize = (14 + Math.random()*12) + 'px';
+    el.style.animationDuration = (9 + Math.random()*10) + 's';
+    el.style.animationDelay = (-Math.random()*15) + 's';
+    container.appendChild(el);
+  }
+})();
+
+/* ---------- переключение страниц ---------- */
+function goToPage(n){
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page' + n).classList.add('active');
+  window.scrollTo(0, 0);
+  if (n === 2) startGame();
+}
+
+/* ---------- змейка ---------- */
+let canvas, ctx;
+let snake, dir, food, foodEaten, timer, alive, mailMode;
+let dirQueue = [];
+const COLS = 16, ROWS = 16;
+
+function setupCanvas(){
+  canvas = document.getElementById('game');
+  ctx = canvas.getContext('2d');
+  resizeCanvas();
+}
+
+function resizeCanvas(){
+  const dpr = window.devicePixelRatio || 1;
+  const displaySize = canvas.clientWidth || 400;
+  canvas.width = displaySize * dpr;
+  canvas.height = displaySize * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  canvas._size = displaySize;
+  if (snake) draw();
+}
+
+function startGame(){
+  setupCanvas();
+  resetGame(false);
+}
+
+function resetGame(keepProgress){
+  if (timer) clearInterval(timer);
+  const prevEaten = keepProgress ? foodEaten : 0;
+  const prevMail  = keepProgress ? mailMode  : false;
+
+  snake = [{x:8,y:8},{x:7,y:8},{x:6,y:8}];
+  dir = {x:1,y:0};
+  dirQueue = [];
+  foodEaten = prevEaten;
+  mailMode = prevMail;
+  alive = true;
+  food = spawnFood();
+  timer = setInterval(tick, 150);
+  draw();
+}
+
+function spawnFood(){
+  while (true) {
+    const f = { x: Math.floor(Math.random()*COLS), y: Math.floor(Math.random()*ROWS) };
+    if (!snake.some(s => s.x === f.x && s.y === f.y)) return f;
+  }
+}
+
+/* очередь направлений: позволяет быстро менять повороты, не теряя свайпы */
+function pushDir(nd){
+  const last = dirQueue.length ? dirQueue[dirQueue.length - 1] : dir;
+  if (nd.x === -last.x && nd.y === -last.y) return;   /* назад нельзя */
+  if (nd.x === last.x && nd.y === last.y) return;     /* дубликат */
+  if (dirQueue.length < 2) dirQueue.push(nd);
+}
+
+function tick(){
+  if (!alive) return;
+
+  if (dirQueue.length) dir = dirQueue.shift();
+
+  const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+  if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS ||
+      snake.some(s => s.x === head.x && s.y === head.y)) {
+    alive = false;
+    clearInterval(timer);
+    draw();
+    setTimeout(() => resetGame(true), 800);
+    return;
+  }
+
+  snake.unshift(head);
+
+  if (head.x === food.x && head.y === food.y) {
+    foodEaten++;
+
+    if (mailMode) {
+      clearInterval(timer);
+      setTimeout(() => goToPage(3), 300);
+      return;
+    }
+
+    if (foodEaten >= 5) mailMode = true;
+
+    food = spawnFood();
+  } else {
+    snake.pop();
+  }
+
+  draw();
+}
+
+function draw(){
+  const size = canvas._size || 400;
+  const c = size / COLS;
+
+  ctx.clearRect(0, 0, size, size);
+
+  ctx.strokeStyle = 'rgba(212,184,150,0.15)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= COLS; i++) {
+    ctx.beginPath(); ctx.moveTo(i*c, 0); ctx.lineTo(i*c, size); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i*c); ctx.lineTo(size, i*c); ctx.stroke();
+  }
+
+  if (food) {
+    const cx = food.x*c + c/2;
+    const cy = food.y*c + c/2;
+    if (mailMode) {
+      ctx.font = Math.floor(c * 1.1) + 'px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('💌', cx, cy);
+    } else {
+      ctx.fillStyle = '#e07b39';
+      ctx.beginPath();
+      ctx.arc(cx, cy, c/2 - 4, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  snake.forEach((seg, i) => {
+    const cx = seg.x*c + c/2;
+    const cy = seg.y*c + c/2;
+    ctx.fillStyle = (i === 0) ? '#3e8e5a' : '#7ac494';
+    ctx.beginPath();
+    ctx.arc(cx, cy, c/2 - 1, 0, Math.PI*2);
+    ctx.fill();
+
+    if (i === 0) {
+      const ex = dir.x * (c*0.16), ey = dir.y * (c*0.16);
+      const eyeR = c*0.10;
+      const pupilR = c*0.05;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(cx - c*0.16 + ex, cy - c*0.12 + ey, eyeR, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + c*0.16 + ex, cy - c*0.12 + ey, eyeR, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#111';
+      ctx.beginPath(); ctx.arc(cx - c*0.16 + ex, cy - c*0.12 + ey, pupilR, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + c*0.16 + ex, cy - c*0.12 + ey, pupilR, 0, Math.PI*2); ctx.fill();
+    }
+  });
+
+  ctx.fillStyle = '#7a6a56';
+  ctx.font = Math.floor(c*0.5) + 'px Georgia';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  const label = mailMode ? 'Поймай открытку! 💌' : ('Съедено: ' + foodEaten + ' / 5');
+  ctx.fillText(label, c*0.3, c*0.2);
+}
+
+/* поворот экрана — только пересчитываем размер, прогресс НЕ сбрасываем */
+window.addEventListener('resize', () => {
+  if (document.getElementById('page2').classList.contains('active') && canvas) {
+    resizeCanvas();
+  }
+});
+
+/* клавиатура */
+document.addEventListener('keydown', e => {
+  const map = {
+    ArrowUp:{x:0,y:-1}, ArrowDown:{x:0,y:1},
+    ArrowLeft:{x:-1,y:0}, ArrowRight:{x:1,y:0},
+    w:{x:0,y:-1}, s:{x:0,y:1}, a:{x:-1,y:0}, d:{x:1,y:0},
+    W:{x:0,y:-1}, S:{x:0,y:1}, A:{x:-1,y:0}, D:{x:1,y:0}
+  };
+  const nd = map[e.key];
+  if (!nd) return;
+  e.preventDefault();
+  pushDir(nd);
+});
+
+/* свайпы */
+let touchStart = null;
+const gameCanvas = document.getElementById('game');
+
+gameCanvas.addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  touchStart = { x: t.clientX, y: t.clientY };
+  e.preventDefault();
+}, { passive: false });
+
+gameCanvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+}, { passive: false });
+
+gameCanvas.addEventListener('touchend', e => {
+  if (!touchStart) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - touchStart.x;
+  const dy = t.clientY - touchStart.y;
+  touchStart = null;
+  if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return;
+  let nd;
+  if (Math.abs(dx) > Math.abs(dy)) nd = dx > 0 ? {x:1,y:0} : {x:-1,y:0};
+  else nd = dy > 0 ? {x:0,y:1} : {x:0,y:-1};
+  pushDir(nd);
+}, { passive: true });
+
+gameCanvas.addEventListener('dblclick', e => e.preventDefault());
+</script>
+</body>
+</html>
